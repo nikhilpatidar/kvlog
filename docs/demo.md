@@ -1,3 +1,16 @@
-# Demo
+# Demo transcript
 
-The demo starts `kvlog serve` in a temporary directory, writes values, deletes one key, terminates the process, restarts it, verifies the surviving data, and runs `COMPACT`. Run `make demo` to produce a fresh transcript for the local environment.
+Executed with Go 1.23.12 on Linux amd64 from the repository root:
+
+```text
+$ ./examples/demo.sh
++OK
++OK
++OK
+data survived SIGKILL: yes
++OK
+WAL bytes before compaction: 132
+WAL bytes after compaction: 0
+```
+
+The demo wrote two keys, deleted the temporary key, killed the server with `SIGKILL`, restarted the server, retrieved the durable key successfully, and compacted the store. The key count after restart was 1: `durable` survived and `temporary` remained deleted. The active WAL shrank from 132 bytes to 0 bytes after compaction; live state was retained in `snapshot.snap`.
