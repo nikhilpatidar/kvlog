@@ -5,9 +5,11 @@ import (
 	"context"
 	"flag"
 	"fmt"
+	"io"
 	"net"
 	"os"
 	"os/signal"
+	"strconv"
 	"strings"
 	"syscall"
 	"time"
@@ -92,14 +94,34 @@ func client(args []string) {
 		h = strings.TrimSuffix(h, "\n")
 		fmt.Println(h)
 		if strings.HasPrefix(h, "+VALUE ") {
-			v, _ := r.ReadString('\n')
-			fmt.Println(strings.TrimSuffix(v, "\n"))
+			n, _ := strconv.Atoi(strings.TrimPrefix(h, "+VALUE "))
+			v := make([]byte, n)
+			if _, err := io.ReadFull(r, v); err != nil {
+				fmt.Fprintln(os.Stderr, err)
+				os.Exit(1)
+			}
+			_, _ = r.ReadString('\n')
+			fmt.Println(string(v))
 		} else if strings.HasPrefix(h, "+KEYS ") {
-			n := 0
-			_, _ = fmt.Sscanf(h, "+KEYS %d", &n)
+			n, _ := strconv.Atoi(strings.TrimPrefix(h, "+KEYS "))
 			for i := 0; i < n; i++ {
-				k, _ := r.ReadString('\n')
-				fmt.Println(strings.TrimSuffix(k, "\n"))
+				line, err := r.ReadString('\n')
+				if err != nil {
+					fmt.Fprintln(os.Stderr, err)
+					os.Exit(1)
+				}
+				klen, err := strconv.Atoi(strings.TrimSpace(line))
+				if err != nil {
+					fmt.Fprintln(os.Stderr, err)
+					os.Exit(1)
+				}
+				k := make([]byte, klen)
+				if _, err := io.ReadFull(r, k); err != nil {
+					fmt.Fprintln(os.Stderr, err)
+					os.Exit(1)
+				}
+				_, _ = r.ReadString('\n')
+				fmt.Println(string(k))
 			}
 		}
 	}
