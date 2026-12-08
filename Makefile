@@ -4,11 +4,11 @@ build:
 test:
 	go test -race ./...
 bench:
-	go test -bench=. ./...
+	go test ./... -run '^$$' -bench='Benchmark(Put$$|Get$$|PutNoFsync$$)' -benchtime=1s
 fuzz:
 	go test ./internal/wal -fuzz=FuzzDecode -fuzztime=30s
 lint:
-	gofmt -w . && go vet ./...
+	test -z "$$(gofmt -l .)" && go vet ./...
 demo:
 	./examples/demo.sh
 clean:
